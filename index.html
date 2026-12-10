@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KanjiScan" />
+  <meta name="theme-color" content="#0c0c0e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>KanjiScan</title>
+  <style>
+    :root {
+      --bg: #0c0c0e;
+      --card: #18181c;
+      --card-border: #27272e;
+      --text: #f4f4f6;
+      --muted: #9898a6;
+      --accent: #5e9eff;
+      --accent-soft: rgba(94, 158, 255, 0.16);
+      --kanji-bg: rgba(94, 158, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 110px);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .clear-btn {
+      display: none;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .hint-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .demo-btn {
+      margin-top: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-wrap {
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 1px solid var(--card-border);
+    }
+
+    .status {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      margin-bottom: 16px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--card-border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      display: none;
+      background: rgba(255, 94, 108, 0.12);
+      border: 1px solid rgba(255, 94, 108, 0.35);
+      color: #ff9aa3;
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .line-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .original-line {
+      font-size: 24px;
+      line-height: 1.65;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .hiragana-line {
+      font-size: 16px;
+      color: var(--accent);
+      line-height: 1.5;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .kanji-btn {
+      display: inline;
+      background: var(--kanji-bg);
+      color: var(--text);
+      border: none;
+      border-bottom: 2px solid var(--accent);
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: 0 1px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .kanji-btn:active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px);
+      background: rgba(12, 12, 14, 0.88);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #08111f;
+    }
+
+    .secondary-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      flex: 0.55;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: flex-end;
+      z-index: 100;
+    }
+
+    .backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      background: #1a1a20;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 16px 20px calc(env(safe-area-inset-bottom) + 26px);
+      border-top: 1px solid var(--card-border);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 5px;
+      background: #3a3a44;
+      border-radius: 99px;
+      margin: 0 auto 16px;
+    }
+
+    .kanji-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .kanji-big {
+      font-size: 64px;
+      line-height: 1;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      width: 92px;
+      height: 92px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      background: #25252e;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 15px;
+    }
+
+    .hidden-input { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KanjiScan</h1>
+    <button class="clear-btn" id="clearBtn">Leeren</button>
+  </header>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="preview-wrap" id="previewWrap">
+    <img id="previewImg" alt="Gescanntes Bild" />
+  </div>
+
+  <div class="status" id="statusBox">
+    <div class="spinner"></div>
+    <span>Scanne Kanjis & generiere Hiragana...</span>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <input class="hidden-input" type="file" id="cameraInput" accept="image/*" capture="environment" />
+  <input class="hidden-input" type="file" id="galleryInput" accept="image/*" />
+
+  <div class="bottom-bar">
+    <button class="action-btn primary-btn" id="cameraBtn">📸 Scannen</button>
+    <button class="action-btn secondary-btn" id="galleryBtn">🖼️ Fotos</button>
+  </div>
+
+  <div class="backdrop" id="kanjiModal">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div id="kanjiModalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // ⬇️ HIER DEINE CLOUDFLARE WORKER URL EINTRAGEN ⬇️
+    const WORKER_URL = "https://HIER-DEINE-WORKER-URL.workers.dev";
+
+    const KANJI_REGEX = /[\u4e00-\u9faf\u3400-\u4dbf]/;
+    const kanjiCache = {};
+
+    const resultsEl = document.getElementById("results");
+    const statusBox = document.getElementById("statusBox");
+    const errorBox = document.getElementById("errorBox");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImg = document.getElementById("previewImg");
+    const clearBtn = document.getElementById("clearBtn");
+    const cameraInput = document.getElementById("cameraInput");
+    const galleryInput = document.getElementById("galleryInput");
+    const kanjiModal = document.getElementById("kanjiModal");
+    const kanjiModalContent = document.getElementById("kanjiModalContent");
+
+    function showEmptyState() {
+      previewWrap.style.display = "none";
+      clearBtn.style.display = "none";
+      resultsEl.innerHTML = `
+        <div class="hint-box">
+          Mach unten ein Foto von japanischem Text.<br />
+          Alle erkannten <strong>Kanjis sind blau markiert</strong> – tipp einfach drauf für Lesung & Bedeutung.
+          <br />
+          <button class="demo-btn" id="demoBtn">🧪 Demo-Text testen</button>
+        </div>
+      `;
+      document.getElementById("demoBtn").onclick = () => {
+        clearError();
+        renderLines([
+          { original: "東京の天気は晴れです。", hiragana: "とうきょうのてんきははれです。" },
+          { original: "毎日日本語を勉強しています。", hiragana: "まいにちにほんごをべんきょうしています。" }
+        ]);
+      };
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+    }
+
+    clearBtn.onclick = () => {
+      clearError();
+      showEmptyState();
+    };
+
+    document.getElementById("cameraBtn").onclick = () => cameraInput.click();
+    document.getElementById("galleryBtn").onclick = () => galleryInput.click();
+    kanjiModal.onclick = () => kanjiModal.classList.remove("open");
+
+    cameraInput.onchange = (e) => handleImage(e.target.files[0], cameraInput);
+    galleryInput.onchange = (e) => handleImage(e.target.files[0], galleryInput);
+
+    function compressImage(file, maxSize = 1280) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            if (width > height) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          resolve({ dataUrl, base64: dataUrl.split(",")[1] });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Bild konnte nicht geladen werden."));
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleImage(file, inputEl) {
+      if (!file) return;
+      inputEl.value = "";
+      clearError();
+
+      if (WORKER_URL.includes("HIER-DEINE-WORKER-URL")) {
+        showError("Du hast vergessen, oben in index.html deine Cloudflare Worker-URL einzutragen.");
+        return;
+      }
+
+      statusBox.style.display = "flex";
+
+      try {
+        const { dataUrl, base64 } = await compressImage(file);
+        previewImg.src = dataUrl;
+        previewWrap.style.display = "block";
+        clearBtn.style.display = "block";
+
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ base64 })
+        });
+
+        const parsed = await res.json();
+        if (!res.ok || parsed.error) {
+          throw new Error(parsed.error || "Scan fehlgeschlagen.");
+        }
+
+        if (!parsed.lines || parsed.lines.length === 0) {
+          showError("Kein japanischer Text im Bild gefunden.");
+          resultsEl.innerHTML = "";
+        } else {
+          renderLines(parsed.lines);
+        }
+      } catch (err) {
+        showError("Fehler: " + err.message);
+      } finally {
+        statusBox.style.display = "none";
+      }
+    }
+
+    function renderLines(lines) {
+      clearBtn.style.display = "block";
+      resultsEl.innerHTML = "";
+      lines.forEach((line) => {
+        const card = document.createElement("div");
+        card.className = "line-card";
+
+        const origDiv = document.createElement("div");
+        origDiv.className = "original-line";
+
+        Array.from(line.original).forEach((char) => {
+          if (KANJI_REGEX.test(char)) {
+            const btn = document.createElement("button");
+            btn.className = "kanji-btn";
+            btn.type = "button";
+            btn.textContent = char;
+            btn.onclick = () => openKanjiPopup(char);
+            origDiv.appendChild(btn);
+          } else {
+            origDiv.appendChild(document.createTextNode(char));
+          }
+        });
+
+        const hiraDiv = document.createElement("div");
+        hiraDiv.className = "hiragana-line";
+        hiraDiv.textContent = line.hiragana;
+
+        card.appendChild(origDiv);
+        card.appendChild(hiraDiv);
+        resultsEl.appendChild(card);
+      });
+    }
+
+    async function openKanjiPopup(kanji) {
+      kanjiModal.classList.add("open");
+      kanjiModalContent.innerHTML = `
+        <div class="kanji-hero">
+          <div class="kanji-big">${kanji}</div>
+          <div style="color:var(--muted);">Lade Wörterbuch...</div>
+        </div>
+      `;
+
+      try {
+        if (!kanjiCache[kanji]) {
+          const res = await fetch(`https://kanjiapi.dev/v1/kanji/${encodeURIComponent(kanji)}`);
+          if (!res.ok) throw new Error("Kanji nicht gefunden.");
+          kanjiCache[kanji] = await res.json();
+        }
+        const info = kanjiCache[kanji];
+
+        const makePills = (arr) =>
+          arr && arr.length
+            ? arr.map((r) => `<span class="pill">${r}</span>`).join("")
+            : `<span style="color:var(--muted)">—</span>`;
+
+        kanjiModalContent.innerHTML = `
+          <div class="kanji-hero">
+            <div class="kanji-big">${info.kanji}</div>
+            <div>
+              <div style="font-size:18px;font-weight:700;line-height:1.3;">
+                ${info.meanings.slice(0, 4).join(", ") || "No meaning found"}
+              </div>
+              <div class="badges">
+                ${info.jlpt ? `<span class="badge">JLPT N${info.jlpt}</span>` : ""}
+                ${info.stroke_count ? `<span class="badge">${info.stroke_count} Striche</span>` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-label">On-yomi (Chinesische Lesung)</div>
+          <div class="pill-row">${makePills(info.on_readings)}</div>
+
+          <div class="detail-label">Kun-yomi (Japanische Lesung)</div>
+          <div class="pill-row">${makePills(info.kun_readings)}</div>
+        `;
+      } catch {
+        kanjiModalContent.innerHTML = `
+          <div class="kanji-hero">
+            <div class="kanji-big">${kanji}</div>
+            <div style="color:#ff9aa3;">Keine Infos für dieses Kanji gefunden.</div>
+          </div>
+        `;
+      }
+    }
+
+    showEmptyState();
+  </script>
+</body>
+</html>
